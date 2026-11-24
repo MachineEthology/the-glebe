@@ -63,6 +63,19 @@ A day's sky is looked for in three places, in this order.
    most 93 of them: a longer run (a slip of the pen in the year, perhaps)
    is read for its first day only, and `--gate` says so.
 
+   The year may be left off a line written in words (mardi 20 octobre): it
+   takes the year of the nearest line at the gate that carries one, the last
+   above it or, failing that, the first below, and of the three years it
+   could be, the one that brings the day nearest that line's. So a December
+   line followed by a January one crosses into the new year, and a hand
+   writing the day it is living in need not say what year it is. With no
+   dated line anywhere at the gate the reader would be inventing a year, and
+   a yearless line stays undated. A weekday written before the date never
+   moves the day — a slip of the pen in one is likelier than a line about
+   another year — but it is held up against the year supplied, and `--gate`
+   prints the day each such line was read for and says where the two
+   disagree, so a wrong year can be caught and written in.
+
    THE READER PREFERS SILENCE TO INVENTION. A missed frost is a small loss; an
    invented one kills plants. So the reader cuts their line into thoughts, at
    its commas and full stops (and , ; : ! ? ( ) / · and "et", "mais", "puis",
@@ -107,12 +120,14 @@ A day's sky is looked for in three places, in this order.
    bruine, orage ...), dry (sec), frost (gel, gelée, givre), snow (neige),
    fog (brouillard, brume), the sky (soleil, beau, clair, dégagé, éclaircies,
    nuageux, gris, couvert ...), the wind (vent, brise, rafales, tempête,
-   "vent léger", "vent fort"), cold and warm (froid, frais, doux, chaud,
+   "vent léger", "vent fort"), cold and warm (froid, frais, cool, doux, chaud,
    canicule), light and heavy, the parts of the day (le matin, l'après-midi,
    le soir, la nuit), and a no before a word: "pas de pluie", "sans gel",
    "no frost or snow", "il ne pleut pas", "il n'a pas plu", "it didn't rain".
    Small words (le, la, il, fait, toute la journée, the, it, all day ...) may
-   stand among them.
+   stand among them, and so may the quarters of the wind (east wind, vent
+   d'ouest, vent du nord, a gale from the south), which say nothing of the
+   sky's numbers and sink no thought.
 
    Rain, frost, snow or fog said of any part of the day happened that day. But
    "sec le matin" or "pas de gel cette nuit" says nothing of the whole day, so
@@ -863,7 +878,7 @@ WIND_WORDS = {      # word -> Beaufort
 }
 FEEL_WORDS = {      # word -> degrees away from what the season usually brings
     "glacial": -7.0, "cold": -4.5, "froid": -4.5, "froide": -4.5, "chilly": -2.5,
-    "frais": -2.0, "fraiche": -2.0, "mild": 2.0, "doux": 2.0, "douce": 2.0, "warm": 3.5,
+    "frais": -2.0, "fraiche": -2.0, "cool": -2.0, "mild": 2.0, "doux": 2.0, "douce": 2.0, "warm": 3.5,
     "chaud": 4.5, "chaude": 4.5, "hot": 5.5, "heatwave": 9.0, "canicule": 9.0,
 }
 LIGHT_WORDS = {"light", "leger", "legere", "faible", "fine", "petit", "petite", "peu", "little", "slight",
@@ -883,7 +898,14 @@ SMALL_WORDS = set((
     "le la les l un une des de du d au aux a ce cet cette ces il y ai avait est etait fait faisait eu j on s "
     "tres assez toute toutes tous journee jour aujourd hui ciel temps meteo blanc blanche "
     "the an it its is was has had been there did do does very quite some of all at in this today day sky "
-    "weather we i got").split())
+    "weather we i got from").split())
+# The quarters of the wind. They say where it comes from and nothing of how hard it blows, so a thought
+# may hold them and still be heard: "east wind", "vent d'ouest", "vent du nord", "a gale from the south".
+# (Added 16 October 2026, when the keeper's "east wind" was found to have sunk its thought.)
+COMPASS_WORDS = set((
+    "north south east west northern southern eastern western northerly southerly easterly westerly "
+    "northeast northwest southeast southwest northeasterly northwesterly southeasterly southwesterly "
+    "nord sud est ouest").split())
 # A word for another day, or for weather only forecast, feared or wished for: the rest of its
 # sentence is left alone ("demain : pluie", "45 mm depuis lundi", "comme le 15 octobre, 12°").
 OTHER_DAY_WORDS = set((
@@ -920,7 +942,7 @@ BEAUFORT_UNITS = {"bft", "bf", "beaufort"}
 WEATHER_WORDS = (set(RAIN_WORDS) | DRY_WORDS | FROST_WORDS | SNOW_WORDS | FOG_WORDS | set(SKY_WORDS)
                  | set(WIND_WORDS) | set(FEEL_WORDS))
 _KNOWN = (WEATHER_WORDS | LIGHT_WORDS | HEAVY_WORDS | NO_WORDS | OR_WORDS | OF_WORDS | DAY_PARTS | SMALL_WORDS
-          | LOW_LABELS | HIGH_LABELS | FORCE_WORDS | TO_WORDS)
+          | COMPASS_WORDS | LOW_LABELS | HIGH_LABELS | FORCE_WORDS | TO_WORDS)
 _ALL_WORDS = (_KNOWN | OTHER_DAY_WORDS | MINUS_WORDS | BETWEEN_WORDS | AND_WORDS | DEGREE_WORDS | RAIN_UNITS
               | SNOW_UNITS | set(SPEED_UNITS) | BEAUFORT_UNITS | TITLE_WORDS)
 
@@ -934,16 +956,33 @@ MONTHS = {          # a month as the keeper may write it (folded) -> its number,
 }
 WEEKDAYS = ("lundi mardi mercredi jeudi vendredi samedi dimanche lun mar mer jeu ven sam dim "
             "monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun")
+# The same, as the day of the week each one names (Monday is 0). A weekday never moves a day: the keeper
+# writes one at the gate for their own sake, and a slip of the pen in it is likelier than a line
+# about another year. It is held up against the year the reader supplied for a line that gave none,
+# and where the two disagree that is said, so the reading can be caught. Read only from what stands
+# before the date, where a month cannot stand: "mar" there is Tuesday, in "20 mar" it is March.
+WEEKDAY_NUMBERS = {word: number for number, words in enumerate((
+    ("lundi", "lun", "monday", "mon"), ("mardi", "mar", "tuesday", "tue", "tues"),
+    ("mercredi", "mer", "wednesday", "wed"), ("jeudi", "jeu", "thursday", "thu", "thur", "thurs"),
+    ("vendredi", "ven", "friday", "fri"), ("samedi", "sam", "saturday", "sat"),
+    ("dimanche", "dim", "sunday", "sun"))) for word in words}
+_WEEKDAY = re.compile(rf"\b({WEEKDAYS.replace(' ', '|')})\b", re.IGNORECASE)
 
 _ISO = r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})"      # a date, year first
 # A date as the gate accepts it, in nine groups: year first (2026-10-04), day first with the whole
 # year last (04/10/2026), or the day, the month in words, the year (4 octobre 2026, 1er novembre 2026):
 _WRITTEN_DATE = (rf"(?:{_ISO}|(\d{{1,2}})[-/.](\d{{1,2}})[-/.](\d{{4}})(?!\d)"
                  r"|(\d{1,2})(?:er|e|st|nd|rd|th)?\s+([^\W\d_]{3,9})\.?,?\s+(\d{4})(?!\d))")
+# The same in eleven groups, the last two being a date with the year left off, the day and the
+# month in words ("20 octobre", "mardi 20 oct."). Nothing in them says the year, so such a date is
+# no day of the calendar until `_with_year` gives it the year of a line at the gate that has one.
+# It is how a hand writes the day it is living in, and the gate would rather read it than let it by:
+_GATE_DATE = (rf"(?:{_WRITTEN_DATE}"
+              r"|(\d{1,2})(?:er|e|st|nd|rd|th)?\s+([^\W\d_]{3,9})\.?)")
 # The date, after a bullet, a weekday or "le" if there is one, and perhaps "to 2026-10-08":
 _GATE_LINE = re.compile(
-    rf"^\W{{0,4}}(?:(?:le|du|on|from|{WEEKDAYS.replace(' ', '|')})\b[.,]?\s+){{0,3}}{_WRITTEN_DATE}"
-    rf"(?:\s*(?:to|until|au|a|à|-|–|—|->|→|\.\.+)\s*(?:le\s+)?{_WRITTEN_DATE})?", re.IGNORECASE)
+    rf"^\W{{0,4}}(?:(?:le|du|on|from|{WEEKDAYS.replace(' ', '|')})\b[.,]?\s+){{0,3}}{_GATE_DATE}"
+    rf"(?:\s*(?:to|until|au|a|à|-|–|—|->|→|\.\.+)\s*(?:le\s+)?{_GATE_DATE})?", re.IGNORECASE)
 
 # How a folded line is cut into thoughts: at these marks (a comma or a full stop only when it is
 # not inside a number like 6,5), and at these small words ...
@@ -1289,6 +1328,27 @@ def _read_pair(first, second, said: dict, alone: bool = False):
     return None
 
 
+_JOINERS = OF_WORDS | {"du", "the", "from"}       # the little words that tie a quarter to its wind: "vent du nord"
+
+
+def _near(kinds: list, at: int, reach: int = 2) -> list:
+    """The words within `reach` on either side of the one at `at`, which may weigh it ("vent fort", "pluie fine").
+
+    The quarters of the wind and the words that join them are passed over
+    without being counted, so that "vent du sud fort" and "vent fort du
+    sud" are the same strong wind. (16 October 2026.)
+    """
+    found = [kinds[at]]
+    for step in (-1, 1):
+        n, counted = at + step, 0
+        while 0 <= n < len(kinds) and counted < reach:
+            if kinds[n] not in COMPASS_WORDS and kinds[n] not in _JOINERS:
+                counted += 1
+            found.append(kinds[n])
+            n += step
+    return found
+
+
 def _read_words(pieces: list, said: dict):
     """What the words of a thought say, once its numbers are taken. Returns a trouble, or None."""
     words = [piece for piece in pieces if piece.kind == "word" and not piece.used]
@@ -1324,7 +1384,7 @@ def _read_words(pieces: list, said: dict):
     for at, kind in enumerate(kinds):
         if kind not in WEATHER_WORDS:
             continue
-        near = set(kinds[max(0, at - 2):at + 3])
+        near = set(_near(kinds, at))
         weight = 0.3 if near & LIGHT_WORDS else 3.2 if near & HEAVY_WORDS else 1.0
         no = at in denied
         if kind in RAIN_WORDS:
@@ -1699,7 +1759,7 @@ def _in_words(thought: Thought) -> str:
 RUN_DAYS = 93            # the most days one line of the gate may cover ("2026-10-04 to 2026-10-08"): a season
 
 
-def _read_gate(text: str, cut_runs: list | None = None) -> tuple:
+def _read_gate(text: str, cut_runs: list | None = None, no_year: list | None = None) -> tuple:
     """The text of gate/sky.txt as the keeper's sentences by day, and the lines no date could be read from.
 
     Returns ({date: [sentence, ...]}, [line, ...]). Empty lines and remarks
@@ -1707,25 +1767,56 @@ def _read_gate(text: str, cut_runs: list | None = None) -> tuple:
     or one whose last day comes before its first, is read for its first day
     only; given a list as `cut_runs`, each such line is added to it as
     (line, first, last), so that it can be said.
+
+    A line that gives no year ("mardi 20 octobre") takes the year of the
+    nearest line that gives one: the last dated line above it, or, if it
+    stands above them all, the first below. Of the three years that could be
+    meant it takes the one that puts the day nearest that line's own day, so
+    that December followed by January crosses into the new year. A yearless
+    line with no dated line anywhere at the gate stays undated: the reader
+    would be inventing a year, and it prefers silence to invention. Given a
+    list as `no_year`, each line whose year was supplied is added to it as
+    (line, date, weekday): a year read into a line is a reading, not a thing
+    they wrote, and it should be possible to catch. `weekday` is the weekday
+    they named when it is not the weekday of the day read, and '' otherwise,
+    so that the one check their own line offers is not thrown away.
     """
     days: dict = {}
     undated: list = []
+    read: list = []                 # (line, first, last, sentence); a date is a Date, or (month, day)
     for line in unicodedata.normalize("NFC", text).splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         found = _GATE_LINE.match(line)
-        first = _written_date(found.groups()[:9]) if found else None
-        last = _written_date(found.groups()[9:]) if found and any(found.groups()[9:]) else first
-        if first is None or last is None:
-            undated.append(_as_remark(line))
+        if not found:
+            read.append((_as_remark(line), None, None, "", None))
             continue
+        here, there = found.groups()[:11], found.groups()[11:]
+        first = _written_date(here) or _month_day(here)
+        last = (_written_date(there) or _month_day(there)) if any(there) else first
         sentence = _as_remark(re.sub(r"^\s*(?:[:=;,–—]|-(?=\s))?\s*", "", line[found.end():]))
+        read.append((_as_remark(line), first, last, sentence, _weekday_before(line, found)))
+    anchor = next((first for _, first, _, _, _ in read if isinstance(first, Date)), None)
+    for line, first, last, sentence, weekday in read:
+        supplied = not isinstance(first, Date)
+        if supplied and first is not None and anchor is not None:
+            first = _with_year(first, anchor)
+        if not isinstance(last, Date) and last is not None and isinstance(first, Date):
+            last = _with_year(last, first)
+        if not isinstance(first, Date) or not isinstance(last, Date):
+            undated.append(line)
+            continue
+        if supplied and no_year is not None:
+            disagrees = weekday[0] if weekday and weekday[1] != first.weekday() else ""
+            no_year.append((line, first, disagrees))
+        whole_run = 0 <= (last - first).days < RUN_DAYS
+        anchor = last if whole_run else first
         if not sentence:
             continue
-        if not 0 <= (last - first).days < RUN_DAYS:
+        if not whole_run:
             if cut_runs is not None:
-                cut_runs.append((_as_remark(line), first, last))
+                cut_runs.append((line, first, last))
             last = first
         for ordinal in range(first.toordinal(), last.toordinal() + 1):
             days.setdefault(Date.fromordinal(ordinal), []).append(sentence)
@@ -1738,13 +1829,48 @@ def _gate_days(text: str) -> dict:
 
 
 def _written_date(groups):
-    """A date from the nine groups of `_WRITTEN_DATE`, or None if it is no day of the calendar."""
-    year, month, day, day_first, month_second, year_last, day_said, month_said, year_said = groups
+    """A date from the nine groups of `_WRITTEN_DATE`, or None if it is no day of the calendar.
+
+    A gate date has eleven groups; the two last say no year, and are none of
+    this one's business (see `_month_day`).
+    """
+    year, month, day, day_first, month_second, year_last, day_said, month_said, year_said = groups[:9]
     if year:
         return _date_from(year, month, day)
     if year_last:
         return _date_from(year_last, month_second, day_first)
     return _date_from(year_said, MONTHS.get(_fold(month_said or "")), day_said)
+
+
+def _month_day(groups):
+    """(month, day) from the eleven groups of a gate date written with no year, or None if it is not one."""
+    day_said, month_said = (tuple(groups) + (None, None))[9:11]
+    month = MONTHS.get(_fold(month_said or ""))
+    return (month, int(day_said)) if month and day_said else None
+
+
+def _weekday_before(line: str, found):
+    """The weekday named before the date of a gate line ("mardi 20 octobre"), as (word, 0..6), or None.
+
+    Only what stands before the date is looked at: there a month cannot
+    stand, so "mar" is Tuesday and not March.
+    """
+    begins = [found.start(group) for group in range(1, 12) if found.start(group) >= 0]
+    said = _WEEKDAY.search(line[:min(begins)]) if begins else None
+    number = WEEKDAY_NUMBERS.get(_fold(said.group(1))) if said else None
+    return (said.group(1), number) if number is not None else None
+
+
+def _with_year(month_day, anchor):
+    """A day written with no year, read for the year that brings it nearest `anchor`, or None.
+
+    None only for the 29th of February with no leap year within the year
+    either side of the anchor: no year would make it a day of the calendar.
+    """
+    month, day = month_day
+    near = [date for date in (_date_from(year, month, day)
+                              for year in (anchor.year - 1, anchor.year, anchor.year + 1)) if date]
+    return min(near, key=lambda date: abs((date - anchor).days)) if near else None
 
 
 REMARK_LENGTH = 500       # the most a day's remark runs to
@@ -2108,7 +2234,8 @@ class _Garden:
         self.place = dict(_place_from(place_bytes))
         self.south = self.place["latitude"] < 0
         self.cut_runs: list = []   # (line, first, last): runs read for their first day only
-        self.gate, self.undated = _read_gate(_text_of(gate_bytes), self.cut_runs)
+        self.no_year: list = []    # (line, date, weekday): lines that gave no year, and the day read for each
+        self.gate, self.undated = _read_gate(_text_of(gate_bytes), self.cut_runs, self.no_year)
         self.real = _read_cache(_text_of(cache_bytes), self.place) if self.wants_real_sky else {}
         self.plain: dict = {}      # date -> _Day, before the ground's wetness
         self.skies: dict = {}      # date -> Sky
@@ -2284,6 +2411,20 @@ def unread(root) -> list:
     """
     try:
         return list(_garden(root).undated)
+    except Exception:
+        return []
+
+
+def years_supplied(root) -> list:
+    """The lines of `gate/sky.txt` that gave no year: (line, date, weekday). Never raises.
+
+    The year came from the nearest line that had one, not from their hand, so
+    the arrival note and `--gate` can show the reading and let it be caught.
+    `weekday` is the weekday the line names when it is not the weekday of
+    the day read, and '' otherwise.
+    """
+    try:
+        return list(_garden(root).no_year)
     except Exception:
         return []
 
@@ -2513,11 +2654,22 @@ def gate_report(root) -> str:
         for line, first, last in garden.cut_runs:
             out += _cut_run(line, first, last)
         out.append("")
+    if garden.no_year:
+        many = len(garden.no_year) > 1
+        out.append(f"{len(garden.no_year)} line{'s' if many else ''} gave no year. "
+                   f"{'They were' if many else 'It was'} read for the year of the nearest line that gave one:")
+        for line, day, weekday in garden.no_year:
+            out.append(f'  "{line}"')
+            out.append(f"      read as {_long_date(day)}. Write the year in it if that is not the day you meant.")
+            if weekday:
+                out.append(f'      The line says "{weekday}", and that day was not: one of the two is a slip.')
+        out.append("")
     if garden.undated:
         out.append(f"{len(garden.undated)} line{'s' if len(garden.undated) > 1 else ''} could not be dated, "
                    "and so change nothing:")
         out += [f'  "{line}"' for line in garden.undated]
         out.append("  A line begins with its date: 2026-10-04, 04/10/2026, or 4 octobre 2026.")
+        out.append("  A line may leave the year off (20 octobre) if another line at the gate carries one.")
     else:
         out.append("Every line could be dated.")
     out.append("The words the reader knows: python shed/sky.py --words")

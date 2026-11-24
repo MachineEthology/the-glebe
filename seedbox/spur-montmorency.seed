@@ -1,0 +1,19 @@
+# montmorency
+# a spur
+# left by the builder of spur, 23 October 2026
+# A sour cherry from the valley of Montmorency, north of Paris, grown there for
+# centuries: bright red, short in the stalk, sharp, best cooked. Self-fertile.
+# Ripe at the turn of June and July, and the birds know it before you do.
+kind: spur
+fruit: cherry
+variety: Montmorency
+rootstock: semi
+blossom: very early
+self: yes
+colour: white
+skin: #b3141e
+ripens: july
+size: 2
+keeps: 0
+taste: a bright sourness
+hardy: -30

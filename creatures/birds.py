@@ -35,11 +35,24 @@ What they do in the days:
   whose bodies are lines that grew; and when there are none of those
   either, they use dry grass. The nest's second line says what it was
   woven of. (A strand is a strip of the words, not the words themselves:
-  the heap and the dead plants lose nothing by it.) Then come the eggs,
-  one a day; then about a fortnight's sitting; then the young, who fly
-  about a fortnight later. A frost while there are eggs may chill one. The empty
-  nest stays where it was until the next spring, when the pair pulls it
-  apart and some of its strands go into the new one.
+  the heap and the dead plants lose nothing by it.)
+
+  Moss. Once the wall is up and the pair is lining the cup, it may go for
+  a tuft of green moss instead: a moss in the nest's own bed if there is
+  one, else any about the garden. That is the one strand in the nest that
+  is not words, and the one thing in it taken from something living. The
+  moss decides what a pull takes of it (a cell or two from its rim, and
+  nothing at all from a small cushion), and it is the moss that says so,
+  in its own rings and in the almanac; the birds say nothing. A nest holds
+  two tufts at most, and a garden with no moss in it is lined with words
+  as it always was. Nothing else in the garden is pulled living.
+
+  Then come the eggs, one a day; then about a fortnight's sitting; then
+  the young, who fly about a fortnight later. A frost while there are eggs
+  may chill one. The empty nest stays where it was until the next spring,
+  when the pair pulls it apart and some of its strands go into the new one
+  (last year's tuft of moss among them, if there was one: it goes back in
+  as part of the new wall, and is drawn green there still).
 
   How many. Through the summer the garden's birds raise young, more when
   they are few; the young of the nest are added when they fly. Frost nights
@@ -54,14 +67,20 @@ first, each with the place it was torn from:
         e heap rotted dow          · compost/humus
         of a letter left o         · compost/a-letter.md
         rain sail* soil            · long-border/rain-ladder
+        a tuft of moss             · north-wall/velvet
 
 The drawing (python shed/look.py beds/<bed>/nest) is the nest seen from
 above. Each strand is a stroke wound part of the way round the cup and
 woven a little in or out, as long as its words: the first strands on the
 outside, the last ones lining the cup. Strands from the humus are brown,
 those from things still lying on the heap are grey, those from dead plants
-are rust, and dry grass is straw. Pale blue dots in the cup are its eggs
-(an egg the frost chilled is a hollow grey ring); grey dots are the young.
+are rust, and dry grass is straw. A tuft of moss is green, in a duller
+green than the fresh ink the plates keep for new growth; the note that
+counts the strands names it first and says so, for nothing on a nest ever
+grows, and no green on one means growth. Which moss each tuft was pulled
+from is in the nest's own text, beside the strand.
+Pale blue dots in the cup are its eggs (an egg the frost chilled is a
+hollow grey ring); grey dots are the young.
 When they have flown the cup is empty.
 
 The almanac hears of them seldom: when a nest is begun; when the young fly,
@@ -87,6 +106,11 @@ REUSED = 0.33            # of last year's strands, the share that goes into the 
 SIT_DAYS = 13            # from the last egg to the young
 FLY_DAYS = 14            # from the young to their flying
 GRASS = "dry grass"
+MOSS = "moss"            # the kind a tuft is pulled from: the one strand in a nest that is not words
+MOSS_STRAND = "a tuft of moss"
+LINING = 24              # strands laid before a pair begins to line the cup, and starts looking about for moss
+TUFTS = 2                # the most tufts of moss that go into one nest
+PULLS = 0.45             # the chance, on a day it is lining, that a pair goes for moss rather than more words
 MONTHS = ("January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December")
 
@@ -211,16 +235,22 @@ def read_nest(text) -> Nest:
     return nest
 
 
+def _is_moss(words) -> bool:
+    """A strand that is a tuft of living moss, not a strip of words: it says so, and a hand may say so too."""
+    return str(words or "").strip().lower().startswith(MOSS_STRAND)
+
+
 def _woven_of(strands) -> str:
     """The nest's second line: what it was woven of, as its strands say."""
-    sources = {_ink(source) for _, source in strands}
+    sources = {_ink(source, words) for words, source in strands}
+    lined = ", and the cup lined with moss pulled living from the beds" if MOSS_INK in sources else ""
     if sources & {HUMUS_INK, HEAP_INK}:
-        return "woven by the birds of what lay on the heap%s; they cannot read a word of it" % (
-            ", and of dead plants" if STEM_INK in sources else "")
+        return "woven by the birds of what lay on the heap%s; they cannot read a word of it%s" % (
+            ", and of dead plants" if STEM_INK in sources else "", lined)
     if STEM_INK in sources:
-        return "woven by the birds of dead plants%s, for the heap had nothing to give; they cannot read a word of it" % (
-            " and dry grass" if GRASS_INK in sources else "")
-    return "woven of dry grass: the heap had nothing to give yet, nor any dead plant"
+        return "woven by the birds of dead plants%s, for the heap had nothing to give; they cannot read a word of it%s" % (
+            " and dry grass" if GRASS_INK in sources else "", lined)
+    return "woven of dry grass: the heap had nothing to give yet, nor any dead plant%s" % lined
 
 
 def nest_text(nest, bed) -> str:
@@ -366,6 +396,47 @@ def _nest_bed(garden, rng, refused=()):
     return rng.choices(sheltered, [max(0.05, bed.shelter) ** 2 for bed in sheltered])[0]
 
 
+def _moss_near(garden, bed, rng):
+    """A moss a pair can pull a tuft from: one in the nest's own bed if there is one there, else anywhere about.
+
+    Only a moss that can give anything (its kind says how it is bitten, and
+    it is alive); a garden with no moss in it has none, and the pair lines
+    the cup with words as it always did.
+    """
+    here, about = [], []
+    try:
+        found = garden.plants(kind=MOSS)
+    except Exception:
+        return None
+    for plant in found:
+        if plant.dead or not getattr(plant, "edible", False):
+            continue
+        (here if plant.bed == bed else about).append(plant)
+    choices = sorted(here or about, key=lambda plant: plant.where)
+    return rng.choice(choices) if choices else None
+
+
+def _pull_moss(garden, nest, ctx, bed):
+    """Lining the cup, a pair may go for a tuft of green moss: the one strand in the nest that is not words.
+
+    The moss's own kind decides what a pull takes of it, and says so in its
+    rings and in the almanac; if it gives nothing (too small a cushion, all
+    of it shut) there is no strand, and the pair goes back to the heap.
+    """
+    if sum(1 for words, _ in nest.strands if _is_moss(words)) >= TUFTS:
+        return False
+    rng = ctx.rng
+    if rng.random() >= PULLS:
+        return False
+    plant = _moss_near(garden, bed, rng)
+    if plant is None:
+        return False
+    if not garden.bite(plant, rng.uniform(0.1, 0.4), "for the lining of the nest"):
+        return False
+    nest.strands.append((MOSS_STRAND, plant.where))
+    return True
+
+
 def _nest_title(garden, bed) -> str:
     """'a nest in the north-wall, by the quince': by the biggest plant there (the most cover), if there is one.
 
@@ -423,6 +494,8 @@ def _tend(garden, nest, ctx, n, lines, bed):
     if not nest.finished:
         if sky.rain < 2 and sky.wind < 6 and sky.tmean >= 5:
             nest.strands += _gather(garden, ctx, rng, rng.randint(2, 5))
+            if len(nest.strands) >= LINING:
+                _pull_moss(garden, nest, ctx, bed)          # the cup is being lined: a tuft of green may go in
             if len(nest.strands) >= STRANDS_MOST or (len(nest.strands) >= STRANDS_FEW and rng.random() < 0.3):
                 nest.finished = day
         return n
@@ -521,11 +594,18 @@ def after(garden, ctx, seeds):
 # ------------------------------------------------------------ the drawing
 
 HUMUS_INK, HEAP_INK, GRASS_INK, STEM_INK = "brown", "grey", "#b8a25a", "#b4502a"
+MOSS_INK = "#6b8f3e"                     # a dull olive green, well away from the plates' fresh #2e9e3f: see draw()
 EGG_INK, YOUNG_INK = "#a9cfd8", "#8c7b6b"
 
 
-def _ink(source) -> str:
-    """A strand's ink, by where it was torn from: the humus, the heap, a dead plant (bed/plant), or dry grass."""
+def _ink(source, words="") -> str:
+    """A strand's ink, by what it is and where it came from: moss, the humus, the heap, a dead plant, or dry grass.
+
+    A tuft of moss is a living strand and is told by its words; everything
+    else is words itself, and is told by the place it was torn from.
+    """
+    if _is_moss(words):
+        return MOSS_INK
     source = str(source or "").strip().strip("/")
     if not source or source == GRASS:
         return GRASS_INK
@@ -562,7 +642,7 @@ def draw(text, ctx, pen):
             angle = math.radians(start + way * sweep * s / 24.0)
             here = max(cup - 0.2, r + drift * (s / 24.0 - 0.5) * 2.0)
             points.append((here * math.cos(angle), here * math.sin(angle)))
-        pen.polyline(points, 5 if t < 0.55 else 4, _ink(source))
+        pen.polyline(points, 5 if t < 0.55 else 4, _ink(source, words))
     warm = max(0, nest.eggs - nest.chilled)
     marks = []
     if nest.flown or nest.given_up:
@@ -584,14 +664,15 @@ def draw(text, ctx, pen):
         pen.note("begun %s · finished %s" % (_said(nest.begun), _said(nest.finished)))
     elif nest.begun:
         pen.note("being built since %s" % _said(nest.begun))
-    inks = [_ink(source) for _, source in strands]
-    present = [ink for ink in (HUMUS_INK, HEAP_INK, STEM_INK, GRASS_INK) if ink in inks]
-    if len(present) < 4:
-        words = {HUMUS_INK: "from the humus (brown)", HEAP_INK: "from the heap (grey)",
-                 STEM_INK: "from dead plants (rust)", GRASS_INK: "of dry grass (straw)"}
-    else:                                        # all four in the long words would run off the plate
+    inks = [_ink(source, said) for said, source in strands]
+    present = [ink for ink in (MOSS_INK, HUMUS_INK, HEAP_INK, STEM_INK, GRASS_INK) if ink in inks]
+    if len(present) < 4:                         # the moss is named first: it is the odd strand, and the green
+        words = {HUMUS_INK: "from the humus (brown)", HEAP_INK: "from the heap (grey)",     # wants telling apart
+                 STEM_INK: "from dead plants (rust)", GRASS_INK: "of dry grass (straw)",    # from the plates' fresh
+                 MOSS_INK: "of living moss (green, not the fresh ink)"}
+    else:                                        # four or more in the long words would run off the plate
         words = {HUMUS_INK: "humus (brown)", HEAP_INK: "heap (grey)", STEM_INK: "dead plants (rust)",
-                 GRASS_INK: "dry grass (straw)"}
+                 GRASS_INK: "dry grass (straw)", MOSS_INK: "moss (the green, not fresh ink)"}
     parts = ["%d %s" % (inks.count(ink), words[ink]) for ink in present]
     pen.note("%d strands: %s" % (count, ", ".join(parts)))
     if nest.flown:

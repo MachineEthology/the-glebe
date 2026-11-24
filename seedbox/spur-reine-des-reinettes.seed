@@ -1,0 +1,23 @@
+# reine des reinettes
+# a spur
+# left by the builder of spur, 23 October 2026
+# An apple from the Netherlands, about 1770, that France took for its own and
+# England calls King of the Pippins: gold, flushed red on the sunny side, sweet
+# with a sharp edge, best after cold nights. Partly self-fertile, so it sets a
+# little alone and much more beside another apple in blossom with it. On a
+# dwarfing root: the soonest in this box to bear, in its second spring, and it
+# stays small.
+kind: spur
+fruit: apple
+variety: Reine des Reinettes
+rootstock: dwarfing
+blossom: mid
+self: partly
+colour: #f6dbe1
+skin: #d9a441
+cheek: #c0452d
+ripens: october
+size: 7
+keeps: 2
+taste: sweetness with a sharp edge
+hardy: -28

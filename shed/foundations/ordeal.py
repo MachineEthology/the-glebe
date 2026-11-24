@@ -712,8 +712,12 @@ class Ordeal:
         plain = dict(os.environ, PYTHONIOENCODING="cp1252")
         plain.pop("GLEBE_TODAY", None)
         plain.update(env or {})
-        done = subprocess.run([sys.executable, str(self.root / "shed" / script)] + list(arguments), capture_output=True,
-                              cwd=str(self.root.parent), env=plain, timeout=wait)
+        try:
+            done = subprocess.run([sys.executable, str(self.root / "shed" / script)] + list(arguments), capture_output=True,
+                                  cwd=str(self.root.parent), env=plain, timeout=wait)
+        except subprocess.TimeoutExpired:
+            self.fail("%s: %s %s: did not come back within %d s" % (self.now, script, " ".join(arguments), wait))
+            return ""
         said = (done.stdout + done.stderr).decode("utf-8", errors="replace")
         if done.returncode != 0 or "Traceback" in said or not said.strip():
             self.fail("%s: %s %s: exit %d, said %r" % (self.now, script, " ".join(arguments), done.returncode, said[-300:]))
@@ -800,7 +804,13 @@ class Ordeal:
                                           cwd=str(self.root.parent), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                           env=dict(os.environ, PYTHONIOENCODING="cp1252")))
             time.sleep(0.25)
-        said = [door.communicate()[0].decode("utf-8", errors="replace") for door in doors]
+        said = []
+        for door in doors:
+            try:
+                said.append(door.communicate(timeout=300)[0].decode("utf-8", errors="replace"))
+            except subprocess.TimeoutExpired:
+                door.kill()
+                said.append(door.communicate()[0].decode("utf-8", errors="replace"))
         came_in = [text for text in said if text.startswith("The Glebe")]
         turned = [text for text in said if text.startswith(("The gate is in use", "The gate is on the latch"))]
         if len(came_in) != 1 or len(turned) != 1 or any(door.returncode != 0 for door in doors):

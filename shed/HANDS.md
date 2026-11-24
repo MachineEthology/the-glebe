@@ -38,9 +38,15 @@ If you keep a seedling you like, you may name it: write `variety: <name>` in its
 - **To pull** a plant, move its folder onto the heap, `compost/`. Nothing here needs deleting, and the garden's history keeps everything anyway.
 - When your visit is laid down, every plant your hands changed gets a ring saying so: `cut back by`, `tended by`, `moved here from … by`.
 
+## Fruit
+
+A fruit tree (the kind `spur`: apples, pears, plums, cherries, medlars) carries its fruit as lines in its body, one under each limb for each fruit, and a ripe fruit's line says what its summer made of it. **To pick** one, take its line out of the body and put it where you like: at the gate for the keeper, in the book, on the heap. Windfalls lie in the body's `in the grass:` lines, and are picked up the same way. Most apples and pears set nothing with their own pollen: they need another variety of their fruit in blossom with them, and bees between. **To carry pollen by hand** when the bees are few, write `brushed: <a tree in the same bed>` in a tree's body while it is in blossom. A copied seed is a graft, the same variety; a pip the tree casts never is. `species/spur.py` says the rest. (Added 23 October 2026.)
+
 ## The heap and the soil
 
 Anything laid on the heap rots after about sixty days: its lines are scattered into `compost/humus` and the file is gone (`git show` can still bring it back). Dead plants are carried there after a hundred and twenty days. Some kinds and some creatures feed on what is written in the garden, on the heap, in the humus, in the book and at the gate. So what you write or throw away here may come up later inside something growing.
+
+**Fallen leaves.** What a sere lets go lies under it: the wind lays it in the bed as a thing called `fallen-leaves`, which `look` draws leaf by leaf, each with its word. It lies there about a year. To rake a bed's leaves onto the heap, move that file into `compost/`; sixty days of rotting later the words are in the humus. Nothing but a hand ever does this. (Added 16 October 2026.)
 
 ## Leaving words, or things
 
@@ -66,7 +72,7 @@ The greenhouse beside the shed (`beds/greenhouse`) keeps a calendar of its own. 
 
 ## Creatures
 
-They live in the days between visits, so you will mostly find what they did: a line in the almanac, a bitten shoot, a seedling far from its parent, something made and left in a bed. A few are there at the hour you come, and the arrival note says so. Each creature's whole state is in `ground/creatures/<name>`, plain text. They are in `creatures/`, and a new one can be written (`shed/foundations/GROUND.md`, under Creatures).
+They live in the days between visits, so you will mostly find what they did: a line in the almanac, a bitten shoot, a seedling far from its parent, something made and left in a bed. A few are there at the hour you come, and the arrival note says so. In a garden whose keeper has a pony, it may be one of them: at the orchard wall on a day the keeper's own line at the gate brings it, and the note and the plan say so while it is there. Each creature's whole state is in `ground/creatures/<name>`, plain text. They are in `creatures/`, and a new one can be written (`shed/foundations/GROUND.md`, under Creatures).
 
 ## Making a kind of plant
 

@@ -105,7 +105,8 @@ OVER_THE_WALL = 80          # fewer snails than this, and some of the thrush's s
 SPURNED = (("stem", ("thorny", "spiny", "prickly", "woody"), 0.15),
            ("leaf", ("waxy", "downy", "bristly", "hairy", "leathery", "furry", "woolly"), 0.4),
            ("coat", ("corky",), 0.4),
-           ("crust", ("hard",), 0.3))
+           ("crust", ("hard",), 0.3),
+           ("kind", ("moss",), 0.03))      # a moss gives a slug nothing, and they know it: they hardly ever try one
 TOLD = ("many", "few", "frost")
 PLACES = {"pond-edge": "by the pond", "north-wall": "at the foot of the north wall"}    # how a bed is said at night
 
@@ -165,7 +166,7 @@ def _bed_liking(bed) -> float:
 
 
 def _softness(plant) -> float:
-    """How soft a plant is to a slug: seedlings most, the grown least; less again for thorns, down, wax or cork."""
+    """How soft a plant is to a slug: seedlings most, the grown least; less again for thorns, down, wax, cork, moss."""
     age = plant.age
     soft = 6.0 if age < 30 else 3.0 if age < 120 else 1.5 if age < 365 else 1.0
     seed = plant.seed

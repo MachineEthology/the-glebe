@@ -817,7 +817,11 @@ GATE_LINES = (
     # cold written partly in words
     ("2026-11-05: moins 2° ce matin, 8° l'après-midi", lambda s, r: (s.tmin, s.tmax) == (-2, max(8, r.tmax))),
     ("2026-11-06: gel à -5 cette nuit!! max 4", lambda s, r: (s.tmin, s.tmax) == (-5, 4)),
-    ("2026-11-07: froid de canard, vent du nord glacial, -6 au lever, 1 au plus chaud", lambda s, r: same(s, r)),
+    # (until 16 October 2026 this line was silent, "nord" being unknown; now the glacial north wind is heard, while
+    #  the numbers beside "lever" and "plus" are still left alone, and the cold invents no frost)
+    ("2026-11-07: froid de canard, vent du nord glacial, -6 au lever, 1 au plus chaud",
+     lambda s, r: s.wind == 4.5 and s.rain == r.rain and s.tmean < r.tmean and (r.frost or not s.frost)
+     and (s.tmin, s.tmax) != (-6, 1)),
     ("2026-11-08: 1er gel de l'année, 12° à midi", lambda s, r: same(s, r)),      # "année": another time
     ("2026-11-09: il a fait -3 cette nuit", lambda s, r: (s.tmin, s.tmax) == (min(-3, r.tmin), r.tmax)),
     ("2026-11-10: chaud le jour, froid la nuit", lambda s, r: s.source == "reckoned"),
@@ -1099,6 +1103,16 @@ HEARD = (
     ("vent léger", {"wind": 2.0}),
     ("strong wind", {"wind": 7.0}),
     ("beaucoup de vent", {"wind": 7.0}),
+    # the quarters of the wind say nothing of its force, and sink no thought (16 October 2026)
+    ("east wind", {"wind": 4.5}),
+    ("strong east wind", {"wind": 7.0}),
+    ("a gale from the south", {"wind": 8.0}),
+    ("vent d'ouest", {"wind": 4.5}),
+    ("vent du nord fort", {"wind": 7.0}),
+    ("vent de nord-est", {"wind": 4.5}),
+    ("north", {}),
+    ("cool", {"feel": -2.0}),
+    ("cloudy and cool, east wind", {"cloud": 0.75, "feel": -2.0, "wind": 4.5}),
     ("vent 10 à 20 km/h", {"wind": 2.9}),
     ("vent 10-20 km/h", {"wind": 2.9}),
     ("wind 5-15 mph", {"wind": 3.1}),
@@ -1296,6 +1310,71 @@ def try_two_lines(base: str, where: dict) -> None:
           f"a gate file saved by Notepad as \"Unicode\" (UTF-16) is read all the same: {found.remark!r}")
 
 
+def try_no_year(base: str, where: dict) -> None:
+    """A line written with no year ("mardi 20 octobre"): the year of the nearest line that has one."""
+    anchored = (
+        # the lines at the gate, in the order they wrote them, and the day each yearless one is read for
+        ("2026-10-18: grey and cool\nmardi 20 octobre, pluie 6mm\n", Date(2026, 10, 20)),
+        ("le 20 octobre, pluie 6mm\n2026-10-25: sec\n", Date(2026, 10, 20)),         # above them all: the first below
+        ("2026-12-28: gris\n3 janvier, pluie 6mm\n", Date(2027, 1, 3)),              # into the new year
+        ("2027-01-05: gris\n28 décembre, pluie 6mm\n", Date(2026, 12, 28)),          # and back out of it
+        ("2026-12-30: gris\n31 décembre, sec\n1er janvier, pluie 6mm\n", Date(2027, 1, 1)),   # each anchors the next
+        ("2026-10-18: gris\nmardi 20 oct. pluie 6mm\n", Date(2026, 10, 20)),         # the month shortened
+        ("2026-10-18: gris\n20 October, pluie 6mm\n", Date(2026, 10, 20)),           # or in English
+    )
+    for n, (text, day) in enumerate(anchored):
+        root = trial_ground(base, f"no-year-{n}", where, gate=text)
+        found = sky.sky_for(root, day)
+        line = [one for one in text.splitlines() if not re.match(r"\d{4}", one)][-1]
+        check(found.rain == 6 and found.source == "gate" and not sky.unread(root)
+              and sky.years_supplied(root) and sky.years_supplied(root)[-1][1] == day,
+              f"{line!r}, under {text.splitlines()[0][:10]!r}, is read for {day}: {found.words}")
+    weekdays = (("2026-10-18: gris\nmardi 20 octobre, pluie 6mm\n", Date(2026, 10, 20), ""),
+                ("2026-10-18: gris\nlundi 20 octobre, pluie 6mm\n", Date(2026, 10, 20), "lundi"),
+                ("2026-10-18: gris\nmar. 20 octobre, pluie 6mm\n", Date(2026, 10, 20), ""),
+                ("2026-10-18: gris\n20 mars, pluie 6mm\n", Date(2027, 3, 20), ""))
+    for n, (text, day, disagrees) in enumerate(weekdays):
+        root = trial_ground(base, f"no-year-weekday-{n}", where, gate=text)
+        supplied = sky.years_supplied(root)
+        check(sky.sky_for(root, day).rain == 6 and len(supplied) == 1 and supplied[0][1] == day
+              and supplied[0][2] == disagrees,
+              f"{text.splitlines()[1]!r} is read for {day} ({day.strftime('%A')}) whatever weekday it names"
+              + (f", and that it says {disagrees!r} is said" if disagrees else ""))
+    check(sky._gate_days("2026-10-18: gris\n20 mar, pluie 6mm\n").get(Date(2027, 3, 20)) == ["pluie 6mm"],
+          "\"20 mar\" is the 20th of March: a weekday is read only from what stands before the date, "
+          "where no month can stand")
+    alone = trial_ground(base, "no-year-alone", where, gate="mardi 20 octobre, pluie 6mm\n")
+    check(sky.unread(alone) == ["mardi 20 octobre, pluie 6mm"] and not sky.years_supplied(alone)
+          and not sky._gate_days("mardi 20 octobre, pluie 6mm"),
+          "with no dated line anywhere at the gate, a yearless line stays undated: the reader would be "
+          "inventing a year, and it prefers silence to invention")
+    run = trial_ground(base, "no-year-run", where,
+                       gate="2026-10-18: gris\ndu 20 octobre au 22 octobre: sec et beau\n")
+    days = [sky.sky_for(run, Date(2026, 10, 20) + n * DAY) for n in range(4)]
+    check([d.remark for d in days] == ["sec et beau"] * 3 + [""],
+          "a run of days written with no year covers its days and no more")
+    short = trial_ground(base, "no-year-short-run", where, gate="2026-10-18: gris\ndu 20 au 22 octobre: sec\n")
+    check(sky.unread(short) == ["du 20 au 22 octobre: sec"],
+          "a run with the month said once (\"du 20 au 22 octobre\") is not read: each end carries its own date, "
+          "and the reader does not lend one end the other's month")
+    halves = trial_ground(base, "no-year-halves", where, gate="2026-10-18: gris\n20 octobre 26, pluie 6mm\n")
+    found = sky.sky_for(halves, Date(2026, 10, 20))
+    plain = sky.sky_for(trial_ground(base, "no-year-twin", where), Date(2026, 10, 20))
+    check(found.rain == 6 and (found.tmin, found.tmax) == (plain.tmin, plain.tmax),
+          "a year half-written (\"20 octobre 26\") is still the 20th of October, and the 26 is no temperature")
+    for stranger in ("20 marsouins au mur", "3 semaines sans pluie", "20 degrés à midi", "semaine prochaine : vent"):
+        text = f"2026-10-18: gris\n{stranger}\n"
+        odd = trial_ground(base, "no-year-stranger", where, gate=text)
+        check(sky.unread(odd) == [stranger] and not sky.years_supplied(odd),
+              f"{stranger!r} is no date: a number and a word are not a day unless the word is a month")
+    february = trial_ground(base, "no-year-february", where, gate="2025-02-20: gris\n29 février, pluie 6mm\n")
+    check(sky.sky_for(february, Date(2024, 2, 29)).rain == 6 and not sky.unread(february),
+          "the 29th of February takes the nearest leap year, the only year that makes it a day at all")
+    never = trial_ground(base, "no-year-never", where, gate="2026-06-20: gris\n29 février, pluie 6mm\n")
+    check(sky.unread(never) == ["29 février, pluie 6mm"],
+          "and with no leap year within a year either side, it stays undated rather than becoming the 1st of March")
+
+
 def try_noise(root: str) -> None:
     """Six hundred dated lines of noise, every byte there is, and one very long number."""
     wild = random.Random(11)
@@ -1362,6 +1441,7 @@ def try_gate(base: str, where: dict) -> None:
     try_clear_days(base, where)
     try_silence(base, where)
     try_two_lines(base, where)
+    try_no_year(base, where)
     try_round_trip(base, where)
     try_noise(root)
 

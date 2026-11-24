@@ -155,6 +155,8 @@ GLASS_BUDGET = 12.0       # seconds an arrival may spend on the days under the g
 THE_DAYS = "the days"
 THE_KEEPER = "the keeper"
 UNSEEN = "an unseen hand"
+PONY = "pony"             # a keeper's pony, if a garden has one (creatures/pony.py): its own file (ground/creatures/pony)
+                          # says when it last came to the orchard wall, and on that day the plan marks the wall
 THE_BUILDERS = "the builders"         # who signs a trial ground's first layer
 THE_GLASS = "the glass"               # who signs the days lived under the glass (see `Glass`)
 OWN_NAMES = (THE_DAYS, THE_KEEPER, UNSEEN, THE_BUILDERS, THE_GLASS)     # the garden's own names: no visitor signs with one
@@ -4502,9 +4504,10 @@ def _presences(root, day, hour, until=None) -> list:
     """The creatures there at the hour of an arrival: a line from each whose `present` says so. At most PRESENT_MOST.
 
     If more are there, which of them are met is the dice's: the same for
-    the same day and hour. Nothing a creature does here is kept, and it may
-    not touch the garden. `until` is a moment on time.monotonic() after
-    which no more are asked.
+    the same day and hour. One whose name begins with a capital
+    (a real animal, in a garden that has one), is never left out. Nothing a creature does here
+    is kept, and it may not touch the garden. `until` is a moment on
+    time.monotonic() after which no more are asked.
     """
     names = [name for name in creatures_there(root) if callable(getattr(creature(root, name), "present", None))]
     if not names:
@@ -4524,11 +4527,13 @@ def _presences(root, day, hour, until=None) -> list:
         said = _one_line(said, 160) if done and isinstance(said, str) else ""
         if said:
             said = said[:1].upper() + said[1:]
-            met.append(said if said[-1] in ".!?…" else said + ".")
+            met.append((name, said if said[-1] in ".!?…" else said + "."))
     if len(met) > PRESENT_MOST:
+        real = [at for at, (name, _) in enumerate(met) if name[:1].isupper()][:PRESENT_MOST]
+        rest = [at for at in range(len(met)) if at not in real]
         dice = random.Random("%s|present|%s|%d" % (stand.weather_seed, day.isoformat(), hour))
-        met = [met[at] for at in sorted(dice.sample(range(len(met)), PRESENT_MOST))]
-    return met
+        met = [met[at] for at in sorted(real + dice.sample(rest, min(len(rest), PRESENT_MOST - len(real))))]
+    return [said for _, said in met]
 
 
 # ---- the larder, the beds' richness, the things made: the ground's records of what creatures did
@@ -4869,6 +4874,14 @@ def _git(root, *arguments, author=None, given=None):
     of their hooks run, their own list of files to pass over leaves
     nothing out of a layer, and no name they keep in their environment
     goes on one.
+
+    And no command here tidies the repository behind the door's back.
+    Once the layers hold loose objects enough, a commit quietly starts
+    git's own maintenance, and the commit's pipes are held until the
+    tidying is done — past every budget a door keeps, and (cut short at
+    its timeout) past the timeout too, since the cut only ends the
+    command, not the tidying that holds its pipes. The ground tidies at
+    a moment of its own choosing instead (see `_tidy_layers`).
     """
     root = Path(root)
     command = [_git_found[0] if _git_found and _git_found[0] else "git",
@@ -4876,7 +4889,8 @@ def _git(root, *arguments, author=None, given=None):
     if author:
         command += ["-c", "user.name=%s" % author, "-c", "user.email=%s@glebe" % _slug(author)]
     command += ["-c", "core.autocrlf=false", "-c", "core.quotepath=false", "-c", "commit.gpgsign=false",
-                "-c", "core.excludesFile=", "-c", "core.hooksPath=%s" % (root / ".git" / "no-hooks"), *arguments]
+                "-c", "core.excludesFile=", "-c", "core.hooksPath=%s" % (root / ".git" / "no-hooks"),
+                "-c", "maintenance.auto=false", "-c", "gc.auto=0", *arguments]
     env = {key: value for key, value in os.environ.items()
            if key not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE") and not key.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
     env.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
@@ -4887,6 +4901,37 @@ def _git(root, *arguments, author=None, given=None):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         trouble(root, "git could not be run; no layer was kept", error)
         return None
+
+
+def _tidy_layers(root) -> None:
+    """Have git tidy the layers if they want it, in a process with no pipes and nobody waiting on it.
+
+    `_git` forbids its commands to start git's maintenance, so here, after
+    a layer is laid, the ground asks git itself whether the layers want
+    packing — `gc --auto`, the very judgement git was forbidden to make
+    mid-command — with every pipe on the null device, so that however long
+    the tidying runs, it holds nothing of any door's and no one waits. Git
+    reads one sample bucket to decide, so the process is only spawned when
+    that bucket says git may act; under the threshold, or while another
+    tidying runs, gc sees to itself and leaves quietly.
+    """
+    root = Path(root)
+    try:
+        with os.scandir(root / ".git" / "objects" / "17") as bucket:
+            crowded = sum(1 for entry in bucket) >= 27       # how git itself estimates gc.auto's 6700 loose objects
+    except OSError:
+        return
+    if not crowded:
+        return
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    try:
+        subprocess.Popen([_git_found[0] if _git_found and _git_found[0] else "git",
+                          "--git-dir=%s" % (root / ".git"), "--work-tree=%s" % root, "gc", "--auto", "--quiet"],
+                         cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, env=dict(env, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, ValueError):
+        pass
 
 
 def _said(done) -> str:
@@ -4981,6 +5026,7 @@ def _lay_down(root, author, message, changes=(), only=None) -> bool:
             trouble(root, "a layer could not be laid down", _said(done))
         return False
     _days_layer.pop(str(root), None)
+    _tidy_layers(root)
     return True
 
 
@@ -6477,13 +6523,17 @@ class _Studio:
                 taken.append(bed.at)
         canvas.text(PLAN_LEFT, 34, "The Glebe · %s" % _long_date(self.today), 26)
         under = next((self.glass_words(bed) for bed in every if bed.glass), "")
-        canvas.text(PLAN_LEFT, 57, "%s. %s.%s" % (self.sky.words, self.sky.season.capitalize(),
-                                                 " Under the glass it is %s." % under[len("under glass, "):] if under else ""),
+        pony = self._pony_today(every)
+        canvas.text(PLAN_LEFT, 57, "%s. %s.%s%s" % (self.sky.words, self.sky.season.capitalize(),
+                                                   " Under the glass it is %s." % under[len("under glass, "):] if under else "",
+                                                   " The pony is at the orchard wall." if pony else ""),
                     15, "grey")
         self._plan_frame(canvas)
         inks, flags = {}, set()
         for bed in every:
             self._plan_bed(canvas, bed, [p for p in garden if p.bed.name == bed.name], inks, flags)
+        if pony:
+            self._plan_pony(canvas, *pony, flags)
         self._plan_legend(canvas, inks, flags)
         target = self.root / "ground" / "plan.png"
         if not canvas.save_png(target):
@@ -6491,6 +6541,35 @@ class _Studio:
             return None
         canvas.save_svg(self.root / "ground" / "plan.svg")
         return target
+
+    def _pony_today(self, every):
+        """(the orchard, the side of it its field lies on) if the pony's own file says it came today; else None.
+
+        It comes only on a day the keeper's line brings it, and its day
+        writes when it last came in ground/creatures/pony. The plan
+        reads that record and runs none of its code: a drawing asks a
+        creature nothing but `draw`, and only of a thing it made.
+        """
+        path = self.root / "ground" / "creatures" / PONY
+        if not path.is_file():
+            return None
+        keys = hands.read_keys(_read(path, 20_000))
+        if not hands.line(keys, "last visit", "").startswith(self.today.isoformat()):
+            return None
+        orchard = next((bed for bed in every if bed.name == "orchard"), None) or next(
+            (bed for bed in every if re.search(r"\b(orchard|verger)\b", hands.line(bed.keys, "lies"), re.I)), None)
+        if orchard is None or orchard.at is None:
+            return None
+        return orchard, hands.word(keys, "wall", "west", ("west", "east", "north", "south"))
+
+    def _plan_pony(self, canvas, orchard, wall, flags) -> None:
+        """The wall the pony stands at today: that edge of the orchard drawn heavy, in the ink of the days."""
+        x, y, w, h = (v * PLAN_SCALE for v in orchard.at)
+        x, y = x + PLAN_LEFT, y + PLAN_TOP
+        (x1, y1), (x2, y2) = {"west": ((x, y), (x, y + h)), "east": ((x + w, y), (x + w, y + h)),
+                              "north": ((x, y), (x + w, y)), "south": ((x, y + h), (x + w, y + h))}[wall]
+        canvas.line(x1, y1, x2, y2, 5.0, ink_of(self.root, THE_DAYS))
+        flags.add("pony")
 
     def _plan_frame(self, canvas) -> None:
         """The garden's edge with the gate in it, north, the shed and the heap."""
@@ -6583,6 +6662,8 @@ class _Studio:
             items.append(("sizes", "grey", "a larger dot is a larger plant"))
         if "glass" in flags:
             items.append(("", "grey", "a doubled edge is glass: a week passes there at each visit"))
+        if "pony" in flags:
+            items.append(("", "grey", "the heavy edge of the orchard is the wall the pony stands at today"))
         if "unlettered" in flags:
             items.append(("", "grey", "a name is lettered where it finds room; look.py beds/<bed> names every plant"))
         _legend(canvas, items, PLAN_LEFT, 962, 1400 - PLAN_LEFT + 40, rows=3)
@@ -7868,12 +7949,15 @@ def _account_parts(root, moment, going_on, visits, summary, sown, fresh=()) -> t
 
 
 def _undated_words(root, began, fresh=()) -> list:
-    """A line for the note when the keeper's sky holds lines that no date could be read from.
+    """Lines for the note when the keeper's sky holds lines no date could be read from, or ones it dated itself.
 
-    Such a line changes no day's sky, and without a word here it would
-    vanish unseen. It is said once: by the arrival that finds gate/sky.txt
-    written since the last visit began (as the layers say it, where they
-    are kept; see `_written_since`).
+    A line no date could be read from changes no day's sky, and without a
+    word here it would vanish unseen. A line that gave no year ("mardi 20
+    octobre") was dated from the nearest line that had one: a reading of
+    the reader's and not the keeper's hand, so it is shown too, and can be caught.
+    Both are said once: by the arrival that finds gate/sky.txt written
+    since the last visit began (as the layers say it, where they are kept;
+    see `_written_since`).
     """
     path = Path(root) / "gate" / "sky.txt"
     if not path.is_file():
@@ -7888,10 +7972,22 @@ def _undated_words(root, began, fresh=()) -> list:
                 return []
         except OSError:
             return []
+    words = []
     undated = [_one_line(line, 60) for line in sky.unread(root) if _one_line(line)]
-    if not undated:
-        return []
-    return ["In gate/sky.txt, %s could not be dated: %s" % (_count(len(undated), "line"), _some_of(undated, 2))]
+    if undated:
+        words.append("In gate/sky.txt, %s could not be dated: %s"
+                     % (_count(len(undated), "line"), _some_of(undated, 2)))
+    supplied = [(_one_line(line, 60), day, weekday)
+                for line, day, weekday in sky.years_supplied(root) if _one_line(line)]
+    if len(supplied) == 1:
+        line, day, weekday = supplied[0]
+        words.append('In gate/sky.txt, a line gave no year and was read for %s%s: "%s"'
+                     % (_long_date(day), ', though it says "%s"' % weekday if weekday else "", line))
+    elif supplied:
+        words.append("In gate/sky.txt, %s gave no year, and took the year of the nearest line that had one: %s"
+                     % (_count(len(supplied), "line"),
+                        _some_of(['"%s" (%s)' % (line, day) for line, day, _ in supplied], 2)))
+    return words
 
 
 # ---- a note that was never handed over

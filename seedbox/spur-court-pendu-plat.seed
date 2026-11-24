@@ -1,0 +1,25 @@
+# court-pendu plat
+# a spur
+# left by the builder of spur, 23 October 2026
+# An old French apple, flat and short in the stalk, written down by Jean Bauhin
+# in 1613 and said to be far older. It blossoms so late that it misses the
+# spring frosts, which is why it is called the wise apple, and so late that it
+# misses most partners too. It sets nothing alone. Of the apples in this box the
+# Reinette comes nearest, and is over before it opens nearly every spring: a
+# hand with a brush and the Reinette's pollen, kept from its blossom, is how it
+# bears.
+# It keeps till spring, and sweetens by Christmas.
+kind: spur
+fruit: apple
+variety: Court-Pendu Plat
+rootstock: semi
+blossom: very late
+self: no
+colour: #f3d3da
+skin: #c8b048
+cheek: #b8402f
+ripens: october
+size: 6
+keeps: 5
+taste: a fruitiness that sweetens by Christmas
+hardy: -28

@@ -206,7 +206,8 @@ def _first_layer(target) -> bool:
         return False
     sign = ["-c", "user.name=%s" % BUILDERS, "-c", "user.email=the-builders@glebe", "-c", "core.autocrlf=false",
             "-c", "commit.gpgsign=false", "-c", "core.excludesFile=",
-            "-c", "core.hooksPath=%s" % (target / ".git" / "no-hooks")]
+            "-c", "core.hooksPath=%s" % (target / ".git" / "no-hooks"),
+            "-c", "maintenance.auto=false", "-c", "gc.auto=0"]      # as in ground._git: no tidying holds this commit's pipes
     steps = (["init", "--quiet"],                       # (as in ground._git: nobody's own git settings sign, hook,
              sign + ["add", "-A"],                      # name, or leave anything out of a layer)
              sign + ["commit", "--quiet", "-m", "the ground, laid for a trial",

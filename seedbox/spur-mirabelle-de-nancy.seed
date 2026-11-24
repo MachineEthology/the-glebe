@@ -1,0 +1,19 @@
+# mirabelle de nancy
+# a spur
+# left by the builder of spur, 23 October 2026
+# The small golden plum of Lorraine, grown there for centuries: round, sweet as
+# honey, speckled red on the sunny side, ripe in August. It sets fruit alone.
+kind: spur
+fruit: plum
+variety: Mirabelle de Nancy
+rootstock: semi
+blossom: early
+self: yes
+colour: white
+skin: #e3b53a
+cheek: #c8492c
+ripens: august
+size: 3
+keeps: 0
+taste: honey
+hardy: -25

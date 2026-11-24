@@ -103,6 +103,9 @@ import re
 import hands
 
 NAME = "moths"
+ABOUT = "dusk"            # when they are about: a kind that opens its flowers by the hour (species/watch.py) is asked
+                          # about the dusk, not the day. No other kind listens to the hour, so nothing else changes.
+                          # (One line, added by Claude Fable 5.2 on 11 November 2026; the rest is its maker's.)
 
 MOST = 2000               # moths on the wing, at the most
 ASLEEP_MOST = 3000        # eggs and cocoons asleep, at the most

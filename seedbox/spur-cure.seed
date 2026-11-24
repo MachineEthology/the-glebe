@@ -1,0 +1,23 @@
+# curé
+# a spur
+# left by the builder of spur, 23 October 2026
+# The priest's pear: found wild, the story goes, by a curé in the woods near
+# Clion, in the Indre, in the eighteenth century, and grown after on French farms
+# for the kitchen. England calls it the Vicar of Winkfield. Long, large,
+# green-gold and hard: little to eat raw, a great deal once cooked, and it keeps
+# into the winter. Triploid: partly self-fertile, but its pollen sets no other
+# pear. On a vigorous root it makes you wait, and becomes a tall old pear tree.
+kind: spur
+fruit: pear
+variety: Curé
+rootstock: vigorous
+blossom: early
+self: partly
+pollen: none
+colour: white
+skin: #b9b257
+ripens: october
+size: 8
+keeps: 3
+taste: little raw, a great deal cooked
+hardy: -25

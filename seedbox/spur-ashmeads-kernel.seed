@@ -1,0 +1,24 @@
+# ashmead's kernel
+# a spur
+# left by the builder of spur, 23 October 2026
+# Raised in Gloucester about 1700 by an Ashmead (a doctor, or a lawyer: the
+# accounts differ). A russet: rough golden-brown skin, an orange blush under
+# it on the sunny side; sweet and sharp at once, and better for keeping, into
+# February. Triploid: its pollen sets no other apple, so it needs a partner in
+# blossom with it and gives nothing back. A Reinette will do.
+kind: spur
+fruit: apple
+variety: Ashmead's Kernel
+rootstock: semi
+blossom: late
+self: no
+pollen: none
+colour: #f6e2e6
+skin: #b8935a
+cheek: #c8703a
+russet: yes
+ripens: october
+size: 6
+keeps: 4
+taste: sugar and sharpness, mellowing as it keeps
+hardy: -28

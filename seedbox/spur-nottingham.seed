@@ -1,0 +1,20 @@
+# nottingham
+# a spur
+# left by the builder of spur, 23 October 2026
+# A medlar: a small crooked tree with large single white flowers late in May,
+# like a dog-rose's, and brown fruit with an open eye, hard as wood until the
+# frosts. Then it blets on the branch: soft, brown, eaten with a spoon.
+# Self-fertile. Grafted, as medlars long have been, on hawthorn or on quince.
+kind: spur
+fruit: medlar
+variety: Nottingham
+rootstock: semi
+blossom: very late
+self: yes
+colour: white
+skin: #8a5a2e
+ripens: after frost
+size: 4
+keeps: 1
+taste: stewed apples and dates
+hardy: -25

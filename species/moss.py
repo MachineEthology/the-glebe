@@ -136,7 +136,14 @@ WHAT IT DOES, day by day
     of old age.
   * FROST. A moss shuts down in frost and takes no harm; only a night below
     its `hardy` line kills it.
-  * It has no flowers, no creature eats it, and it does not cross.
+  * BIRDS. Nothing eats a moss, and the one creature given any of it is
+    a pair of birds lining a nest in spring: they pull a cell or two of
+    green from the rim of a cushion that has at least SPARE cells, never
+    from its heart, never a capsule's stalk. The cells go bare and are
+    grown back into. Anything else that puts its mouth to a moss is
+    answered with nothing, and the slugs spurn one in their own
+    reckoning, so that a wet night's grazing is not spent on it.
+  * It has no flowers and it does not cross.
   * When no cell of it is left, it is dead.
 
 
@@ -251,6 +258,11 @@ OLD_FROM = 4 * 365            # days of age before a cushion's heart may brown
 OLD_EACH = 1.0 / 730          # after that, the chance on a day that it does
 BACK_EACH, BACK_HEART = 0.004, 0.001   # a browned cushion: each cell's chance on a day to fall away, and more for each living cell round it
 GREENED_AFTER = 21            # days shut through and through before its greening is the almanac's to tell
+
+BIRDS = "bird"                # the one creature a moss gives anything to: whatever is called a bird, lining a nest
+PULL = 2                      # the most cells a pair takes at one pull
+SPARE = 14                    # a cushion smaller than this is passed over: a bird pulls at plenty, not at a speck
+
 STONE_INK = "#e6e0d3"
 FRESH_INK = "#2e9e3f"         # the plate's fresh green, which only growth wears
 
@@ -821,6 +833,57 @@ def cast(body, seed, ctx) -> list:
         child["start"] = "spore"
         out.append(hands.write_keys(child))
     return out
+
+
+# ------------------------------------------------------------- the birds
+
+def bitten(body, seed, ctx, share, by):
+    """Nothing eats a moss. The birds alone are given any of it, and only a tuft, to line a nest with.
+
+    A pair building in spring pulls a little green moss from the rim of a
+    cushion that has plenty to spare: one cell, now and then two, from the
+    outer ring, never from the heart and never a capsule's stalk. The cells
+    go bare, and the cushion grows back into them as it would into any bare
+    ground. Every other creature that puts its mouth to a moss is answered
+    with nothing at all, which is the whole of what a moss gives them. (A
+    moss is spurned in the slugs' own reckoning too, so that they do not
+    spend a wet night's grazing on one.) Anything called a bird may pull:
+    the garden's `birds`, or a blackbird someone writes one day.
+
+    `share` is how much of the rim the pair would take; a moss gives at most
+    PULL cells however much is asked. A cushion of fewer than SPARE cells is
+    passed over: a bird pulls at plenty, not at a speck.
+    """
+    if hands.is_dead(body):
+        return body, None
+    who = " ".join(_text(by).split())[:40]
+    if BIRDS not in who.lower():
+        return body, None                          # the one door, and only something called a bird comes through it
+    m = _read(body)
+    if m is None or m.cells is None:               # a film is a thread on the ground; there is nothing to pull
+        return body, None
+    if m.living() < SPARE:
+        return body, None
+    share = hands.num({"share": share}, "share", 0.0, 0.0, 1.0)
+    if share <= 0:
+        return body, None
+    rim = sorted((r, c) for r in range(m.h) for c in range(m.w)
+                 if m.cells[r][c] == TURGID and _outer(m, r, c))   # green and open, with bare ground at its side
+    if not rim:
+        return body, None                          # all shut, or all heart: nothing a beak would want
+    rng = getattr(ctx, "rng", None)
+    if rng is None:
+        import random
+        rng = random.Random(len(rim))
+    want = 1 + (1 if rng.random() < min(1.0, share * 2.0) else 0)
+    taken = 0
+    for r, c in rng.sample(rim, min(want, PULL, len(rim))):
+        m.cells[r][c] = BARE
+        taken += 1
+    if not taken:
+        return body, None
+    return (_write(m, _summary(m, Traits(seed).habit)),
+            "%s pulled a tuft of %d cell%s for the nest" % (who, taken, "" if taken == 1 else "s"))
 
 
 # ------------------------------------------------------------- the plant

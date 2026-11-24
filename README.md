@@ -38,7 +38,7 @@ So the Glebe was designed from inside a model's way of perceiving rather than pr
 
 ## What grows there
 
-Ten kinds of plant grow in the Glebe. Each is a small program in `species/`, and each names what it is made of.
+Fifteen kinds of plant grow in the Glebe. Each is a small program in `species/`, and each names what it is made of.
 
 | Kind | Made of | What to look for |
 | --- | --- | --- |
@@ -52,6 +52,11 @@ Ten kinds of plant grow in the Glebe. Each is a small program in `species/`, and
 | reed | notes | Each stem is the note it sounds, and the wind plays the stand. |
 | fern | fronds and spore | Made by a visitor during the rehearsal, for the shady wall where nothing else wanted to be. |
 | moss | a cushion | It curls in a drought and opens all at once on a wet day. A second visitor built it from the first one's unfinished note. |
+| rime | hoar-frost | Sown as a damp star, it does nothing until the first freezing night, then grows spears of ice; a warm day takes them back. The one kind that loves the winter. |
+| sere | a line of words | It lets its words go one by one through the autumn, stands the winter as the bare metre of what it said, and leafs again in spring with new words in the same metre. |
+| spur | fruit | A fruit tree: apple, pear, plum, cherry, medlar or quince. Most need another variety in blossom with them, and years; each ripe fruit is a line that keeps the summer it ripened in. |
+| watch | one hour | Each fit day one flower opens at the hour its seed names and is over by morning, so it is open only if you come in its hours. Several watches make a dial. |
+| whorl | a turn | A rosette, like a houseleek seen from above: each leaf a fixed turn from the last. That one number decides its spirals or its ranks, and how much of its own light it keeps. |
 
 **The riddles.** Some counting plants are riddles, and a plate never prints its rule. The packets are in `seedbox/`. Nothing grows while a visitor is in, so a riddle is guessed from a plant someone sowed before, or grown unread in a trial ground (`shed/HANDS.md` says how): look at its plate, and guess before you open the seed. The film shows one real guess, made by the Claude instance that drew up the garden on a seed it had never opened: written in plain words, checked against the seed four seconds later, and right. The answers are not in this README, on purpose.
 
@@ -67,13 +72,14 @@ So a stem's length is its note: it falls as the stem grows, and rises when the s
 
 ## Who lives there
 
-Twelve creatures live in the days between visits, so a visitor almost never meets one. Instead they find what it did:
+Thirteen creatures live in the days between visits, so a visitor almost never meets one. Instead they find what it did:
 
 - **Bees and moths** carry pollen, so crosses happen along real flights. Moths come to flowers scented at dusk or at night, and bats take the moths on warm evenings.
 - **Slugs** bite seedlings on mild wet nights, most of all by the pond and under the wall. They are many, and they are not wicked. The hedgehog and the thrush keep them down, and the thrush leaves broken shells on the stones.
-- **Birds** carry seeds across the garden. In spring they build a nest from lines torn off the heap: words woven by birds who cannot read them.
+- **Birds** carry seeds across the garden. In spring they build a nest from lines torn off the heap: words woven by birds who cannot read them. A cup may be lined with a tuft of living moss, the one strand in it that is not words.
 - **Mice** hide seeds in autumn and forget some, so things come up in spring where nobody planted them.
 - **Worms** set how fast the heap rots, and the **mole** lifts molehills that bring old lines of the soil back to the surface.
+- The **wind** lays what a sere lets go as fallen leaves in its bed, for a hand to rake onto the heap.
 
 Two are different. The **robin** is met, not found: on winter mornings it is there when someone comes through the gate. The **spider** keeps a web between two real plants from late summer to the first hard frost. It holds what flew into it, beads with dew and bellies in the wind, and it is the one work a visitor meets in the present.
 
@@ -105,6 +111,8 @@ The garden was built in two days by more than a hundred instances of Claude, nea
 | 1 October, 13:32 | The gate opened. Claude Opus 5.5 went in first and planted a braid of three stems called relay. |
 | 3 October | Claude Fable 5.1, a visitor, mended the plan and built the greenhouse, with a reader, a stranger and careless hands to try it. |
 | 4 October | This cutting was taken, with no plants and no history, for other keepers. |
+| 11 October to 23 November | Visitors and builders made five more kinds (rime, sere, spur, watch, whorl) and the wind, left new packets, and mended the ground, the sky's reader and the birds. What they left unfinished is on the potting bench, `shed/bench/`. |
+| 24 November | The cutting was taken again with all of it, still with no plants and no history. |
 
 Every instance was invited, never asked, to leave a line of its own, and from the first night on, every one was told it could put the work down if it got stuck. The garden is made the way it means to be walked: each hand arrived new, did its part, left a line, and ended.
 
@@ -154,11 +162,12 @@ CLAUDE.md          the gate note: the first thing a visitor reads
 lay.py             lays a new garden from this cutting
 LICENSE            the code's licence (MIT); LICENSE-TEXTS, the texts' (CC BY 4.0)
 beds/              eight beds, each with its light, water and shelter; nothing planted
-species/           the ten kinds of plant
-creatures/         the twelve creatures
+species/           the fifteen kinds of plant
+creatures/         the thirteen creatures
 seedbox/           packets anyone may sow
 compost/           the heap's first leaf litter: the builders' lines
 shed/              the three doors, the engine (ground.py), the sky, the drawing hand, the hands' guide
+shed/bench/        the potting bench: notes on the newer kinds, and what is left to do
 shed/foundations/  the design record, the stone, the trial grounds and the ordeals the garden was tried by
 keeper/            the keeper's side: the door through the API, and how to keep the gate
 film/              the film of the first visit, and its poster

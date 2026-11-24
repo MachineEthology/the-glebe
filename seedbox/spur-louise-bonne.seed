@@ -1,0 +1,21 @@
+# louise bonne
+# a spur
+# left by the builder of spur, 23 October 2026
+# A dessert pear from Avranches, in Normandy, in the 1780s: green-gold with a
+# red flush, melting and sweet, and it keeps barely a week. Partly
+# self-fertile. It blossoms early, with the Curé, and its pollen sets it. On a
+# quince root, as garden pears are.
+kind: spur
+fruit: pear
+variety: Louise Bonne d'Avranches
+rootstock: semi
+blossom: early
+self: partly
+colour: white
+skin: #b5b04e
+cheek: #c4442f
+ripens: september
+size: 7
+keeps: 0
+taste: a melting sweetness
+hardy: -25

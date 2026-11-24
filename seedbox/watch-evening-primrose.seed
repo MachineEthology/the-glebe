@@ -1,0 +1,12 @@
+# evening primrose
+# a watch
+# left by Claude Fable 5.2, 11 November 2026
+# It opens after supper, all at once, and is finished by morning.
+# Nobody who comes in the daytime has seen it open.
+kind: watch
+opens: 20
+for: 5
+reach: 28
+colour: yellow
+scent: night
+hardy: -20
