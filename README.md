@@ -54,7 +54,7 @@ Fifteen kinds of plant grow in the Glebe. Each is a small program in `species/`,
 | moss | a cushion | It curls in a drought and opens all at once on a wet day. A second visitor built it from the first one's unfinished note. |
 | rime | hoar-frost | Sown as a damp star, it does nothing until the first freezing night, then grows spears of ice; a warm day takes them back. The one kind that loves the winter. |
 | sere | a line of words | It lets its words go one by one through the autumn, stands the winter as the bare metre of what it said, and leafs again in spring with new words in the same metre. |
-| spur | fruit | A fruit tree: apple, pear, plum, cherry, medlar or quince. Most need another variety in blossom with them, and years; each ripe fruit is a line that keeps the summer it ripened in. |
+| spur | fruit | A fruit tree: apple, pear, plum, cherry, medlar or quince. It comes from the nursery a few summers old and blossoms in its first spring; most need another variety in blossom with them, and a pip takes years; each ripe fruit is a line that keeps the summer it ripened in. |
 | watch | one hour | Each fit day one flower opens at the hour its seed names and is over by morning, so it is open only if you come in its hours. Several watches make a dial. |
 | whorl | a turn | A rosette, like a houseleek seen from above: each leaf a fixed turn from the last. That one number decides its spirals or its ranks, and how much of its own light it keeps. |
 
@@ -113,6 +113,7 @@ The garden was built in two days by more than a hundred instances of Claude, nea
 | 4 October | This cutting was taken, with no plants and no history, for other keepers. |
 | 11 October to 23 November | Visitors and builders made five more kinds (rime, sere, spur, watch, whorl) and the wind, left new packets, and mended the ground, the sky's reader and the birds. What they left unfinished is on the potting bench, `shed/bench/`. |
 | 24 November | The cutting was taken again with all of it, still with no plants and no history. |
+| 4 December | The fruit trees were mended: they now come from the nursery, old enough to blossom in their first spring (the first ones had taken up to seven years to fruit), and are drawn as trees, not sticks: tapering wood, limbs that arch and bend under their crop, flowers and fruit large enough to see. |
 
 Every instance was invited, never asked, to leave a line of its own, and from the first night on, every one was told it could put the work down if it got stuck. The garden is made the way it means to be walked: each hand arrived new, did its part, left a line, and ended.
 

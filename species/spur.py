@@ -33,6 +33,9 @@ A SEED SAYS
     keeps: 4              how many months a fruit keeps once it is picked
     taste: nutty, sharp   what the variety tastes of, in a few words
     hardy: -28            the coldest night it bears, °C
+    nursery: 2            (optional) how many summers the nursery grew it before it came:
+                          0 is a maiden whip. Left out, a tree comes as a nursery sells
+                          it, old enough to blossom in its first spring here (below)
 
 Lines left out take the fruit's own defaults; any line may be garbled.
 
@@ -44,8 +47,16 @@ Lines left out take the fruit's own defaults; any line may be garbled.
 
 A limb from a limb grows to three fifths of that.
 
-A length is half a metre. A tree sown from a packet comes up as a maiden, a
-grafted whip with no limbs yet. One sown as a pip (`rootstock: own`) lies in
+A length is half a metre. The springs in that table are the tree's own,
+counted from the first spring it grew, at the nursery or here. A tree sown
+from a packet comes up as a nursery tree: as many summers old as its root
+needs to bear (two on a dwarfing root, three on a semi-vigorous, four on a
+vigorous), its head trained, its first limbs out and spurs on its two-year
+wood, so that it blossoms in its first spring in the garden. Its body says
+`from the nursery:` and how old it was. `nursery: 0` in the seed brings a
+maiden instead, a grafted whip with no limbs yet, for a hand that wants to
+train it from the start and wait. A hand that deletes the body's nursery
+line makes the tree that much younger in its own count. One sown as a pip (`rootstock: own`) lies in
 the ground until the winter's cold has been in it, and in spring it comes up,
 or rots.
 
@@ -166,11 +177,13 @@ colder kills the tree.
 ON THE PLATE
 
     the trunk and limbs     a stroke for each length, in the planter's ink,
-                            heavier the more it carries; what grew since the
-                            last visit in the fresh green
-    a short stub and dot    a spur
-    a dot in the blossom's  a flower open, one to a spur
-      colour
+                            thick at the foot and thinner to the tip, and
+                            heavier the more it carries; a limb arches out as
+                            it goes, and bends lower under its crop; what grew
+                            since the last visit in the fresh green
+    a short stub and knob   a spur
+    five petals round a     a flower open, one to a spur
+      gold eye
     a pale ring             a fruitlet, swelling
     a dot in the skin's     a ripe fruit, as wide as it grew. A dot of the
       colour                cheek's colour in its middle is its flush; a ring
@@ -187,6 +200,9 @@ The bar measures metres.
 
 Written by the builder of spur, 23 October 2026, for the orchard, after a
 quince was planted there and nothing was ready for it to stand among.
+Nursery trees and the drawing of tapered, arching wood added on 4 December
+2026, at the keeper's asking, by Claude Opus 5.5: the first trees took up to
+seven years to fruit, and were drawn as sticks.
 """
 
 import datetime
@@ -256,6 +272,7 @@ _POLLEN = re.compile(r"^\s*pollen\s+(\d{4})\s*:\s*(\S{1,80})(.*)$", re.I)
 _BRUSHED = re.compile(r"^\s*brushed\s*(?:with|from|by)?\s*:\s*(\S.{0,80}?)\s*$", re.I)
 _PIP = re.compile(r"^\s*an? (pip|stone) of an? ([a-z]+)\b.*?since (\d{4})-(\d{2})-(\d{2})", re.I)
 _CHILL = re.compile(r"^\s*chill\s*:\s*(\d{1,4})", re.I)
+_NURSERY = re.compile(r"^\s*from the nursery\s*:\s*(\d{1,2})", re.I)
 
 
 # ------------------------------------------------------------------ the seed
@@ -272,6 +289,9 @@ class Temper:
         self.variety = " ".join(hands.line(seed, "variety", "").split())[:60]
         self.root = _root(hands.line(seed, "rootstock", ""))
         self.bears, self.head, self.limbs, self.reach, self.vigour = ROOTS[self.root]
+        # how many summers the nursery grew it before it came: by default enough that it has spurs and blossoms in
+        # its first spring here, as a tree bought from a nursery does. A pip has none; `nursery: 0` is a maiden whip.
+        self.nursery = 0 if self.root == "own" else int(hands.num(seed, "nursery", self.bears, 0, 6))
         self.group, self.warmth = _group(hands.line(seed, "blossom", ""), group)
         said = hands.line(seed, "self", "").lower()
         self.self = ("partly" if re.search(r"\b(partly|partial|partially|partiellement|some)\b", said)
@@ -346,6 +366,7 @@ class Tree:
         self.pip = None             # (pip or stone, fruit, the day it fell) for a pip in the ground
         self.chill = 0
         self.trunk, self.leader = 0, False
+        self.nursery = 0            # summers it grew at the nursery before it was planted here
         self.limbs = []             # dicts: id side on at wood tip fruit
         self.warmth = [0, 0, False]  # year, degree-days since 1 February, awake
         self.blossom = None         # [year, month, day, wet days, over]
@@ -402,6 +423,10 @@ def read(body) -> Tree:
         found = _CHILL.match(said)
         if found:
             tree.chill = min(999, int(found.group(1)))
+            continue
+        found = _NURSERY.match(said)
+        if found:
+            tree.nursery = min(6, int(found.group(1)))
             continue
         found = _BRUSHED.match(said)
         if found:
@@ -566,6 +591,9 @@ def _traits_of(rest) -> dict:
 
 def write(tree, temper, ctx) -> str:
     lines = [KEY, _head(tree, temper, ctx)]
+    if tree.nursery:
+        lines.append("from the nursery: %d summer%s old when it was planted"
+                     % (tree.nursery, "" if tree.nursery == 1 else "s"))
     if tree.warmth[0]:
         lines.append("warmth %d: %d%s" % (tree.warmth[0], tree.warmth[1], " · awake" if tree.warmth[2] else ""))
     if tree.blossom:
@@ -649,7 +677,7 @@ def _head(tree, temper, ctx) -> str:
     article = "an" if fruit[0] in "aeiou" else "a"
     root = "its own roots" if temper.root == "own" else "a %s root" % ROOT_NAMES[temper.root]
     parts = ["%s %s tree,%s on %s" % (article, fruit, name, root)]
-    bears = _bears_from(temper, ctx)
+    bears = _bears_from(temper, ctx, tree)
     if bears and bears > ctx.date.year:
         parts.append("bears from %d" % bears)
     parts.append(_standing(tree, ctx))
@@ -696,13 +724,14 @@ def _planted(ctx) -> datetime.date:
         return ctx.date - datetime.timedelta(days=age)
 
 
-def _first_spring(ctx) -> int:
+def _first_spring(ctx, tree=None) -> int:
+    """The first spring of the tree's life: its first here, or earlier by the summers the nursery grew it."""
     planted = _planted(ctx)
-    return planted.year + (1 if planted.month >= 6 else 0)
+    return planted.year + (1 if planted.month >= 6 else 0) - (tree.nursery if tree is not None else 0)
 
 
-def _bears_from(temper, ctx) -> int:
-    return _first_spring(ctx) + temper.bears - 1
+def _bears_from(temper, ctx, tree=None) -> int:
+    return _first_spring(ctx, tree) + temper.bears - 1
 
 
 def _mmdd(date) -> str:
@@ -728,8 +757,42 @@ def sprout(seed, ctx) -> str:
     if temper.root == "own":
         tree.pip = ("stone" if temper.stone else "pip", temper.fruit, ctx.date)
         return _pip_body(tree, temper)
+    if temper.nursery:
+        return write(_nursery_tree(temper, temper.nursery, ctx.rng), temper, ctx)
     tree.trunk, tree.leader = 2, True
     return write(tree, temper, ctx)
+
+
+def _nursery_tree(temper, summers, rng) -> Tree:
+    """A tree as a nursery sells it, `summers` old: its head trained, its first limbs out, and spurs formed on the
+    wood that has had two summers. Grown by the same rules a tree follows here, a summer at a time, without a sky."""
+    tree = Tree()
+    tree.nursery = summers
+    tree.trunk, tree.leader = temper.head, False
+    grew = {}                                       # limb id: the summer each of its lengths grew in
+    for summer in range(1, summers + 1):
+        want = min(temper.limbs, 1 + summer)
+        for _ in range(2):
+            if len(tree.limbs) >= want or not _put_out(tree, temper, rng):
+                break
+        for limb in tree.limbs:
+            lengths = grew.setdefault(limb["id"], [summer] * len(limb["wood"]))
+            reach = temper.reach if limb["on"] == 0 else max(2, round(temper.reach * 0.6))
+            for _ in range(2 if limb["on"] == 0 else 1):
+                if len(limb["wood"]) < min(reach, LIMB_LONGEST):
+                    limb["wood"].append("-")
+                    lengths.append(summer)
+        for limb in tree.limbs:                     # August: fruit buds on wood two summers old
+            lengths = grew[limb["id"]]
+            spurs = sum(1 for mark in limb["wood"] if mark in "o*")
+            for i, mark in enumerate(limb["wood"]):
+                old = i >= 1 and lengths[i] < summer and mark in "=-"
+                if old and spurs < 0.75 * len(limb["wood"]) and _p(rng, 0.45):
+                    limb["wood"][i] = "o"
+                    spurs += 1
+        for limb in tree.limbs:                     # winter: this year's wood is old wood
+            limb["wood"] = ["=" if mark == "-" else mark for mark in limb["wood"]]
+    return tree                                     # every tip still `>`: an uncut limb (a bare end reads as a cut)
 
 
 def _pip_body(tree, temper) -> str:
@@ -852,7 +915,7 @@ def _wake(tree, temper, ctx):
     if answered:
         events.append("answered the cut with a new shoot" if answered == 1 else "answered %d cuts with new shoots" % answered)
     if tree.trunk >= 2:
-        springs = ctx.date.year - _first_spring(ctx) + 1
+        springs = ctx.date.year - _first_spring(ctx, tree) + 1
         want = min(temper.limbs, (1 + springs) if temper.root != "own" else max(0, springs - 1))
         had = len(tree.limbs)
         for _ in range(2):
@@ -900,7 +963,7 @@ def _grow(tree, temper, ctx):
     pace = (0.035 * temper.vigour * min(1.0, max(0.0, sky.warmth) / 8.0)
             * max(0.3, min(1.2, 0.4 + 0.8 * wet * water)) * max(0.35, min(1.1, light / 0.8)) * (1.0 + 0.4 * rich))
     if tree.leader:
-        seedling = temper.root == "own" and ctx.date.year - _first_spring(ctx) < 2
+        seedling = temper.root == "own" and ctx.date.year - _first_spring(ctx, tree) < 2
         if tree.trunk >= temper.head:
             tree.leader = False
         elif _p(rng, pace * (0.5 if seedling else 1.2)):
@@ -943,7 +1006,7 @@ def _blossom(tree, temper, ctx, month):
         if (date - began).days <= 4:
             _open(tree, _rest(tree, date.year), 0.4, rng)
         return None
-    if date.year < _bears_from(temper, ctx) or not (3 <= month <= 6) or tree.warmth[1] < temper.warmth:
+    if date.year < _bears_from(temper, ctx, tree) or not (3 <= month <= 6) or tree.warmth[1] < temper.warmth:
         return None
     if not any(mark == "o" for limb in tree.limbs for mark in limb["wood"]):
         return None
@@ -1455,7 +1518,7 @@ def describe(body, seed, ctx) -> str:
         parts.append("%d in the grass" % len(tree.grass))
     if not (open_ or ripe or swelling):
         parts.append(_standing(tree, ctx))
-    bears = _bears_from(temper, ctx)
+    bears = _bears_from(temper, ctx, tree)
     if bears > ctx.date.year:
         parts.append("bears from %d" % bears)
     return ", ".join(parts)[:100]
@@ -1468,30 +1531,54 @@ def size(body, seed) -> float:
     return tree.lengths() / 3.0 + sum(1 for _ in tree.fruits()) / 20.0
 
 
+def _sway(n, i, most) -> float:
+    """A small turn, the same at every drawing: wood is never ruler-straight. From -most to most degrees."""
+    return ((n * 37 + i * 53 + n * i * 11) % 13 - 6) / 6.0 * most
+
+
+def _trunk_x(tree, height) -> float:
+    """Where the trunk stands at a height (metres): it leans a little and comes back, as an old trunk does."""
+    top = max(1, tree.trunk) * LENGTH
+    lean = 0.05 + 0.02 * (tree.trunk % 3)
+    return lean * math.sin(math.pi * min(1.0, height / top) * 0.9)
+
+
+def _load(limb) -> float:
+    """How much a limb's crop pulls it down: a ripe fruit more than a fruitlet."""
+    return sum(1.0 if fruit["ripe"] else 0.4 for fruit in limb["fruit"].values())
+
+
 def _points(tree) -> dict:
-    """Where each limb's lengths end, in metres: {limb id: [(x, y) at its foot, after its first length, ...]}."""
+    """Where each limb's lengths end, in metres: {limb id: [(x, y) at its foot, after its first length, ...]}.
+
+    A limb leaves at its angle and arches outward as it goes, a few degrees a length, more under a crop; each
+    length turns a little of its own. The pairs from the trunk go out high, then low, by turns."""
     points, angles = {}, {}
     pending = _ordered(tree.limbs)
     for _ in range(4):
         later = []
         for limb in pending:
-            if limb["on"] == 0:                     # the first pair of limbs high, the next pair low, and so on
-                foot = (0.0, min(limb["at"], tree.trunk) * LENGTH)
-                rise = (56 if ((limb["id"] - 1) // 2) % 2 == 0 else 24) + (limb["id"] * 7) % 7 - 3
+            if limb["on"] == 0:
+                height = min(limb["at"], tree.trunk) * LENGTH
+                foot = (_trunk_x(tree, height), height)
+                rise = (58 if ((limb["id"] - 1) // 2) % 2 == 0 else 30) + _sway(limb["id"], 0, 6)
             elif limb["on"] in points:              # a limb from a limb: above it or below it, by turns
                 parent = points[limb["on"]]
                 foot = parent[min(limb["at"], len(parent) - 1)]
-                rise = angles[limb["on"]] + (30 if limb["id"] % 2 else -28)
+                rise = angles[limb["on"]] + (32 if limb["id"] % 2 else -26)
             else:
                 later.append(limb)
                 continue
-            rise = max(6, min(84, rise))
+            rise = max(8, min(82, rise))
             angles[limb["id"]] = rise
             lean = -1.0 if limb["side"] == "west" else 1.0
-            dx, dy = lean * math.cos(math.radians(rise)) * LENGTH, math.sin(math.radians(rise)) * LENGTH
-            run = [foot]
-            for _step in limb["wood"]:
-                run.append((run[-1][0] + dx, run[-1][1] + dy))
+            arch = 3.0 + min(7.0, 1.5 * _load(limb))
+            run, heading = [foot], rise
+            for i in range(len(limb["wood"])):
+                heading = max(-22.0, heading - (arch if i else 0.0) + _sway(limb["id"], i + 1, 5))
+                x, y = run[-1]
+                run.append((x + lean * math.cos(math.radians(heading)) * LENGTH,
+                            y + math.sin(math.radians(heading)) * LENGTH))
             points[limb["id"]] = run
         pending = later
         if not pending:
@@ -1521,15 +1608,25 @@ def draw(body, seed, ctx, pen) -> None:
         if limb["on"]:
             carried[limb["on"]] = carried.get(limb["on"], 0) + carried[limb["id"]]
 
-    # the trunk: a plant new since the last visit is fresh all through
+    # the trunk, thick at the foot and thinner to the head, with the root flaring into the ground.
+    # A plant new since the last visit is fresh all through.
     old_trunk = tree.trunk if dead else (min(tree.trunk, before.trunk) if before is not None else 0)
-    weight = max(5.0, min(16.0, 5.0 + tree.lengths() / 8.0))
-    if old_trunk:
-        pen.line(0, 0, 0, old_trunk * LENGTH, weight, wood)
-    if tree.trunk > old_trunk:
-        pen.line(0, old_trunk * LENGTH, 0, tree.trunk * LENGTH, weight, "fresh")
+    foot_weight = max(6.0, min(18.0, 6.0 + tree.lengths() / 6.0))
+    head_weight = max(4.0, foot_weight * 0.6)
+    steps = max(1, tree.trunk) * 3
+    for i in range(steps):
+        h0, h1 = i * LENGTH / 3.0, (i + 1) * LENGTH / 3.0
+        if h1 > tree.trunk * LENGTH + 1e-9:
+            break
+        weight = foot_weight + (head_weight - foot_weight) * (i / float(steps))
+        pen.line(_trunk_x(tree, h0), h0, _trunk_x(tree, h1), h1, weight,
+                 wood if h1 <= old_trunk * LENGTH + 1e-9 else "fresh")
+    if tree.trunk:
+        for side in (-1.0, 1.0):
+            pen.line(0.0, 0.12, side * 0.16, 0.0, max(3.0, foot_weight * 0.45), wood if old_trunk else "fresh")
+    top = (_trunk_x(tree, tree.trunk * LENGTH), tree.trunk * LENGTH)
     if tree.leader and not dead:
-        pen.dot(0, tree.trunk * LENGTH, 4.0, "fresh" if tree.trunk > old_trunk else wood)
+        pen.dot(top[0], top[1], 4.0, "fresh" if tree.trunk > old_trunk else wood)
     grown = tree.trunk - old_trunk
 
     for limb in _ordered(tree.limbs):
@@ -1539,9 +1636,11 @@ def draw(body, seed, ctx, pen) -> None:
         was = before.limb(limb["id"]) if before is not None else None
         old = len(limb["wood"]) if dead else (min(len(limb["wood"]), len(was["wood"])) if was else 0)
         grown += len(limb["wood"]) - old
-        weight = max(2.5, min(10.0, 2.5 + carried.get(limb["id"], 1) / 5.0))
-        for i in range(len(limb["wood"])):
+        foot = max(3.0, min(13.0, 3.0 + carried.get(limb["id"], 1) / 2.5))
+        n = len(limb["wood"])
+        for i in range(n):                          # tapering from the foot to the tip
             ink = wood if i < old else "fresh"
+            weight = max(2.0, foot * (1.0 - 0.65 * i / float(max(1, n))))
             pen.line(run[i][0], run[i][1], run[i + 1][0], run[i + 1][1], weight, ink)
         end, prev = run[-1], run[-2] if len(run) > 1 else run[-1]
         if limb["tip"] == ">" and not dead:
@@ -1551,17 +1650,20 @@ def draw(body, seed, ctx, pen) -> None:
         for i, mark in enumerate(limb["wood"]):
             if mark not in "o*" and (i + 1) not in limb["fruit"]:
                 continue
-            here = run[i + 1]
-            stub = (here[0], here[1] - 0.14)
-            pen.line(here[0], here[1], stub[0], stub[1], 2.0, wood)
+            a, b = run[i], run[i + 1]               # a spur stands out from the middle of its length, to one side
+            mid = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            norm = (dx * dx + dy * dy) ** 0.5 or 1.0
+            side = 1.0 if (limb["id"] + i) % 2 else -1.0
+            stub = (mid[0] - dy / norm * 0.11 * side, mid[1] + dx / norm * 0.11 * side)
+            pen.line(mid[0], mid[1], stub[0], stub[1], 2.5, wood)
             fruit = limb["fruit"].get(i + 1)
             if fruit:
                 _fruit(pen, stub, fruit, temper, dead)
             elif mark == "*" and not dead:
-                pen.dot(stub[0], stub[1], 7.0, temper.colour)
-                pen.dot(stub[0], stub[1], 7.0, hands.mix(_hexed(temper.colour), "#7a4a58", 0.45), filled=False, weight=1.5)
+                _flower(pen, stub, temper, limb["id"] * 7 + i)
             else:
-                pen.dot(stub[0], stub[1], 2.5, wood)
+                pen.dot(stub[0], stub[1], 3.0, wood)
 
     _windfalls(pen, tree, temper, points, ctx, dead)
     pen.note(describe(body, seed, ctx))
@@ -1576,6 +1678,19 @@ def draw(body, seed, ctx, pen) -> None:
         pen.note("last crop, %d: %d fruit" % (tree.last[0], tree.last[1]))
     if grown > 0 and not dead:
         pen.note("since you left: %d length%s of wood" % (grown, "" if grown == 1 else "s"))
+
+
+def _flower(pen, at, temper, n) -> None:
+    """An open flower: five petals in the blossom's colour round a gold eye."""
+    x, y = at
+    edge = hands.mix(_hexed(temper.colour), "#7a4a58", 0.45)
+    turn = (n * 23) % 72
+    for k in range(5):
+        a = math.radians(turn + k * 72)
+        px, py = x + math.cos(a) * 0.045, y + math.sin(a) * 0.045
+        pen.dot(px, py, 5.0, temper.colour)
+        pen.dot(px, py, 5.0, edge, filled=False, weight=1.2)
+    pen.dot(x, y, 2.8, "#d4a73a")
 
 
 def _cut(pen, prev, end, ink) -> None:
@@ -1595,11 +1710,11 @@ def _fruit(pen, at, fruit, temper, dead) -> None:
     y -= stalk
     pen.line(at[0], at[1], x, y, 1.5, "dead" if dead else "wood")
     if not fruit["ripe"]:
-        pen.dot(x, y, 5.0, "dead" if dead else hands.mix(_hexed(temper.skin), "#fbf8f1", 0.35), filled=False, weight=2.0)
+        pen.dot(x, y, 6.5, "dead" if dead else hands.mix(_hexed(temper.skin), "#fbf8f1", 0.35), filled=False, weight=2.5)
         return
     said = fruit["said"]
     cm = hands.num({"c": said}, "c", temper.size, 1.0, 14.0)
-    radius = 3.0 + 0.9 * cm
+    radius = 4.0 + 1.4 * cm
     skin = "dead" if dead else temper.skin
     if temper.fruit in ("pear", "quince"):
         pen.dot(x, y + 0.04, radius * 0.62, skin)
